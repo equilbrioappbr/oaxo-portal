@@ -1,0 +1,25 @@
+// FRAGMENTO ADITIVO para o Firestore do projeto existente equilibrio-app-71155.
+// NÃO substitua o arquivo inteiro de regras: preserve todos os match atuais do app.
+// Cole a função dentro de service cloud.firestore / documents, antes dos match.
+function isOaxoPortalAdmin() {
+  return request.auth != null && request.auth.uid in ["SEU_UID_ADMIN"];
+}
+
+// Conteúdo editorial do portal.
+match /oaxo_articles/{articleId} {
+  allow read: if (resource.data.status == "published") || isOaxoPortalAdmin();
+  allow create, update, delete: if isOaxoPortalAdmin();
+}
+
+// Cadastro de newsletter: somente inclusão validada; sem leitura pública.
+match /oaxo_newsletter/{subscriberId} {
+  allow create: if request.resource.data.keys().hasOnly(["email", "consent", "createdAt"])
+    && request.resource.data.email is string
+    && request.resource.data.email.size() > 3
+    && request.resource.data.email.size() <= 254
+    && request.resource.data.consent == true;
+  allow read, update, delete: if false;
+}
+
+// IMPORTANTE: mantenha intactos os match existentes do aplicativo.
+// A regra final do Firestore deve conter TODOS os caminhos antigos e estes novos.
